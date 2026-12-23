@@ -1,6 +1,19 @@
 www.bi-news.com {
 	reverse_proxy 127.0.0.1:3000
 }
+
 bi-news.com {
 	redir https://www.bi-news.com{uri} permanent
+}
+
+# 도메인을 연결하기 전 서버 IP로 화면만 미리 보는 주소. 암호화되지 않으므로 관리자와 접수 기능은 막습니다.
+:80 {
+	@blocked {
+		path /admin /admin/*
+	}
+	respond @blocked "도메인을 연결한 뒤 https://www.bi-news.com/admin 에서 로그인하세요." 403
+	@post method POST
+	respond @post "도메인을 연결한 뒤 이용할 수 있습니다." 403
+	header X-Robots-Tag noindex
+	reverse_proxy 127.0.0.1:3000
 }

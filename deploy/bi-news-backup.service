@@ -1,0 +1,9 @@
+[Unit]
+Description=BI-NEWS.COM backup
+
+[Service]
+Type=oneshot
+User=binews
+Environment=DATA_DIR=/var/lib/bi-news
+ExecStart=/opt/bi-news-node/current/bin/node --disable-warning=ExperimentalWarning /opt/bi-news/scripts/backup.js /var/backups/bi-news
+ExecStartPost=/usr/bin/find /var/backups/bi-news -mindepth 1 -maxdepth 1 -name "backup-*" -mtime +14 -exec rm -rf {} +

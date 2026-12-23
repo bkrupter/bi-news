@@ -29,36 +29,20 @@ npm start
 - [ ] 이용약관, 개인정보처리방침, 청소년보호정책 검토 (현재 문안은 초안)
 - [ ] ‘자료 신청’ 카드로 보낼 PDF 준비
 - [ ] 뉴스레터를 보낼 메일 발송 서비스 결정 (구독자 명단은 CSV로 내려받음)
-- [ ] 백업 일정 설정
 
 ## 메뉴 단계
 
 지금은 엑셀의 **1단계 초기** 메뉴(대메뉴 6개, 소메뉴 14개)만 열려 있습니다. 관리자 > 사이트 설정의 **공개할 메뉴 단계**를 바꾸면 2단계, 3단계 메뉴가 열립니다.
 
-## 서버에 올리기 (Ubuntu + Caddy)
+## 서버에 올리기
 
-Node.js 22.13 이상과 Caddy를 설치한 서버를 기준으로 합니다. 도메인 관리 화면에서 `bi-news.com`과 `www.bi-news.com`의 A 레코드를 서버 IP로 지정하세요.
-
-```bash
-sudo useradd --system binews
-sudo cp -r bi-news /opt/bi-news
-sudo cp /opt/bi-news/deploy/bi-news.service /etc/systemd/system/
-sudo cp /opt/bi-news/deploy/Caddyfile /etc/caddy/Caddyfile
-sudo systemctl daemon-reload
-sudo systemctl enable --now bi-news
-sudo systemctl reload caddy
-sudo journalctl -u bi-news | grep -A3 "최초 관리자"
-```
-
-Caddy가 HTTPS 인증서를 자동으로 발급합니다. `/etc/caddy/Caddyfile`을 이미 쓰고 있다면 덮어쓰지 말고 내용을 합치세요. 기사와 사진은 `/var/lib/bi-news`에 저장됩니다.
-
-백업:
+[서버-공개-안내.md](서버-공개-안내.md)를 따라 하세요. Ubuntu 24.04 서버에서 아래 한 줄이면 설치와 업데이트가 됩니다.
 
 ```bash
-sudo -u binews DATA_DIR=/var/lib/bi-news node /opt/bi-news/scripts/backup.js
+curl -fsSL https://raw.githubusercontent.com/bkrupter/bi-news/main/deploy/install.sh | sudo bash
 ```
 
-백업 폴더는 서버 밖에도 보관하세요.
+프로그램은 `/opt/bi-news`, 기사와 사진은 `/var/lib/bi-news`, 매일 만드는 백업은 `/var/backups/bi-news`에 있습니다.
 
 ## 설정값
 
