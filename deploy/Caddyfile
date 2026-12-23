@@ -1,0 +1,6 @@
+www.bi-news.com {
+	reverse_proxy 127.0.0.1:3000
+}
+bi-news.com {
+	redir https://www.bi-news.com{uri} permanent
+}

@@ -1,0 +1,12 @@
+{
+  "name": "bi-news",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BI-NEWS.COM 창업·창업보육 전문 인터넷신문",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  }
+}

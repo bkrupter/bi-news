@@ -1,0 +1,16 @@
+[Unit]
+Description=BI-NEWS.COM
+After=network.target
+
+[Service]
+User=binews
+WorkingDirectory=/opt/bi-news
+Environment=PORT=3000 HOST=127.0.0.1 TRUST_PROXY=1 DATA_DIR=/var/lib/bi-news
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server.js
+Restart=always
+NoNewPrivileges=true
+ProtectSystem=full
+StateDirectory=bi-news
+
+[Install]
+WantedBy=multi-user.target
