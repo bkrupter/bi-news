@@ -8,6 +8,7 @@ import { menu, INQUIRY, WRITER_FIELDS, WRITER_MODES } from './lib/config.js';
 import { esc } from './lib/html.js';
 import * as V from './lib/views.js';
 import * as A from './lib/admin.js';
+import * as G from './lib/agent.js';
 
 const PORT = +process.env.PORT || 3000, PROXY = process.env.TRUST_PROXY === '1', PUB = join(import.meta.dirname, 'public');
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.txt': 'text/plain; charset=utf-8' };
@@ -153,7 +154,7 @@ async function admin(req, res, c, p) {
   res.setHeader('Cache-Control', 'no-store');
   c.user = q('SELECT u.id,u.name,u.email,u.role,s.csrf FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.expires>?').get(sid(req), Date.now());
   c.menu = menu(3); c.names = Object.fromEntries(c.menu.flatMap(m => m.subs.map(s => [s.slug, `${m.name} > ${s.name}`])));
-  c.flash = { saved: '저장했습니다.', submit: '승인을 요청했습니다.', approve: '승인하고 발행했습니다.', reject: '반려했습니다.', unpublish: '발행을 취소했습니다.', deleted: '삭제했습니다.', pw: '비밀번호를 바꿨습니다.', user: '계정을 만들었습니다.' }[url.searchParams.get('ok')];
+  c.flash = { saved: '저장했습니다.', submit: '승인을 요청했습니다.', approve: '승인하고 발행했습니다.', reject: '반려했습니다.', unpublish: '발행을 취소했습니다.', deleted: '삭제했습니다.', pw: '비밀번호를 바꿨습니다.', user: '계정을 만들었습니다.', run: '작업을 시작했습니다.', busy: '이미 작업하고 있습니다.' }[url.searchParams.get('ok')];
   if (path === '/admin/login') {
     if (c.user) return res.go('/admin');
     if (!post) return res.send(A.login(c));
@@ -216,6 +217,21 @@ async function admin(req, res, c, p) {
     for (const i of [1, 2, 3]) if (!/^(\/(?!\/)|https?:\/\/)/.test(o[`card${i}Url`] || '')) delete o[`card${i}Url`];
     saveSettings(o); return res.go('/admin/settings?ok=saved');
   }
+  if (p[1] === 'agent') {
+    needOwner();
+    if (!post) return res.send(A.agent(c, G.status(), G.MODELS));
+    if (p[2]) {
+      if (G.running) return res.go('/admin/agent?ok=busy');
+      if (p[2] !== 'run' && !q("SELECT 1 FROM agent_items WHERE id=? AND status<>'done'").get(+p[2] || 0)) throw new Http(404);
+      G.run(p[2] === 'run' ? '직접 실행' : '한 건 작성', p[2] === 'run' ? {} : { only: +p[2] });
+      return res.go('/admin/agent?ok=run');
+    }
+    const key = clean(b.key, 300), hours = [...new Set(String(b.agentTimes || '').match(/\d+/g)?.map(Number).filter(h => h < 24))].sort((x, y) => x - y);
+    if (key && !/^sk-ant-[\w-]+$/.test(key)) throw new Http(422, 'API 키는 sk-ant-로 시작해야 합니다. 뒤로 가서 다시 입력하세요.');
+    if (key || b.delkey) G.saveKey(key);
+    saveSettings({ agentOn: b.agentOn === '1' ? '1' : '0', agentTimes: hours.join(', ') || '7', agentDaily: String(Math.min(30, Math.max(1, parseInt(b.agentDaily) || 10))), agentModel: G.MODELS[b.agentModel] ? b.agentModel : c.set.agentModel });
+    return res.go('/admin/agent?ok=saved');
+  }
   if (p[1] === 'inbox') {
     if (post) { if (b.act === 'delete') q('DELETE FROM inbox WHERE id=?').run(+p[2]); else q('UPDATE inbox SET done=1-done WHERE id=?').run(+p[2]); return res.go('/admin/inbox?ok=' + (b.act === 'delete' ? 'deleted' : 'saved')); }
     const k = url.searchParams.get('kind') || '';
@@ -239,6 +255,7 @@ async function admin(req, res, c, p) {
     const isNew = p[2] === 'new', old = isNew ? null : q('SELECT * FROM articles WHERE id=?').get(+p[2] || 0);
     if (!isNew && !old) throw new Http(404);
     if (p[3] === 'preview') return res.send(V.article({ ...c, menu: menu(3) }, old, { ...sidebar(c), related: [] }, true));
+    c.ai = old && old.status !== 'published' ? q('SELECT url,note FROM agent_items WHERE article_id=?').get(old.id) : null;
     const hist = old ? q('SELECT * FROM history WHERE article_id=? ORDER BY id DESC').all(old.id) : [];
     if (!post) return res.send(A.edit(c, old || { author: '편집국', ai: 0, status: 'draft', placement: 'auto' }, hist));
     if (old?.status === 'published') needOwner();
@@ -299,4 +316,4 @@ http.createServer(async (req, res) => {
     try { res.send(V.message({ ...c, ver: VER, set: c?.set || settings(), menu: menu(1) }, code === 404 ? '페이지를 찾을 수 없습니다' : code === 500 ? '문제가 생겼습니다' : '요청을 처리할 수 없습니다', text), 0, code); }
     catch { res.statusCode = 500; res.end('error'); }
   }
-}).listen(PORT, process.env.HOST || '0.0.0.0', () => console.log(`BI-NEWS.COM 실행 중: http://localhost:${PORT}`));
+}).on('listening', G.start).listen(PORT, process.env.HOST || '0.0.0.0', () => console.log(`BI-NEWS.COM 실행 중: http://localhost:${PORT}`));

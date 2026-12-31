@@ -18,3 +18,5 @@ for (const i of document.querySelectorAll('[data-upload]')) i.onchange = async (
   } catch (e) { alert(e.message || '사진을 올리지 못했습니다. 다시 시도하세요.'); }
   l.classList.remove('busy'); i.value = '';
 };
+
+const again = document.querySelector('[data-reload]'); if (again) setTimeout(() => location.replace('/admin/agent'), +again.dataset.reload);

@@ -22,7 +22,7 @@ done
 say "1/6 필요한 프로그램 설치"
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 apt-get update -qq
-apt-get install -y -qq caddy git curl xz-utils ca-certificates >/dev/null
+apt-get install -y -qq caddy git curl xz-utils ca-certificates poppler-utils >/dev/null
 
 say "2/6 Node.js 설치"
 URL=https://nodejs.org/dist/latest-v24.x TMP=$(mktemp -d)
